@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Pro Mentor - Cyberpunk Edition 3.0</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* Custom scrollbar for cyberpunk look */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #06b6d4; 
+        }
+        .cyber-glow {
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+        .message-anim {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans antialiased selection:bg-cyan-500 selection:text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Icons (SVG Components) ---
+        const Icon = ({ path, className }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {path}
+            </svg>
+        );
+
+        const Cpu = (props) => <Icon {...props} path={<><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></>} />;
+        const Zap = (props) => <Icon {...props} path={<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>} />;
+        const CheckCircle = (props) => <Icon {...props} path={<><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></>} />;
+        const MessageSquare = (props) => <Icon {...props} path={<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>} />;
+        const Target = (props) => <Icon {...props} path={<><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></>} />;
+        const RefreshCw = (props) => <Icon {...props} path={<><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></>} />;
+        const User = (props) => <Icon {...props} path={<><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></>} />;
+        const Briefcase = (props) => <Icon {...props} path={<><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></>} />;
+        const BarChart = (props) => <Icon {...props} path={<><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line></>} />;
+        const ArrowRight = (props) => <Icon {...props} path={<><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></>} />;
+        const ArrowLeft = (props) => <Icon {...props} path={<><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></>} />;
+        const AlertTriangle = (props) => <Icon {...props} path={<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>} />;
+        const BookOpen = (props) => <Icon {...props} path={<><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></>} />;
+        const Star = (props) => <Icon {...props} path={<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>} />;
+        const Send = (props) => <Icon {...props} path={<><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></>} />;
+        const Lightbulb = (props) => <Icon {...props} path={<><line x1="9" y1="18" x2="15" y2="18"></line><line x1="10" y1="22" x2="14" y2="22"></line><path d="M15.09 14c.18-.9.56-1.76 1.12-2.5 1.7-2.22 1.28-5.38-.97-7.04C13.56 3.1 10.96 3 9.29 4.19c-2.43 1.72-2.73 5.09-.66 7.22.65.73 1.09 1.69 1.46 2.59"></path></>} />;
+
+        // --- Data ---
+        const SAMPLE_CV = `Họ và tên: Nguyễn Văn A\nVị trí: Frontend Developer\nKinh nghiệm: \n- 2 năm làm việc tại công ty XYZ.\n- Tham gia phát triển giao diện web sử dụng ReactJS, HTML, CSS.\n- Có kinh nghiệm làm việc với REST API.\n- Quản lý mã nguồn bằng Git.\nKỹ năng:\n- Lập trình: JavaScript, React, Tailwind CSS.\n- Công cụ: VS Code, Git, Figma.\n- Ngoại ngữ: Tiếng Anh giao tiếp cơ bản.\nHọc vấn: Cử nhân Công nghệ thông tin - Đại học ABC.`;
+
+        const SAMPLE_JD = `Tuyển dụng lập trình viên Frontend (ReactJS)\nMô tả công việc:\n- Phát triển các tính năng mới cho sản phẩm web app.\n- Tối ưu hóa hiệu năng website.\n- Phối hợp với team Backend để tích hợp API.\n- Tham gia quy trình Agile/Scrum.\nYêu cầu:\n- Ít nhất 1 năm kinh nghiệm với ReactJS.\n- Thành thạo HTML, CSS, JavaScript (ES6+).\n- Hiểu biết về Redux hoặc Context API là một lợi thế.\n- Có kỹ năng làm việc nhóm (Teamwork) và giải quyết vấn đề (Problem solving).\n- Đọc hiểu tài liệu tiếng Anh tốt.\nQuyền lợi: Lương thưởng hấp dẫn, môi trường năng động.`;
+
+        const INTERVIEW_FLOW = [
+            { type: 'intro', text: "Chào bạn. Rất vui được gặp bạn hôm nay. Để bắt đầu, bạn hãy giới thiệu đôi chút về bản thân và lý do bạn chọn lĩnh vực này?" },
+            { type: 'behavioral', text: "Trong công việc, đôi khi chúng ta sẽ gặp những bất đồng quan điểm. Bạn hãy kể về một lần bạn gặp xung đột ý kiến với đồng nghiệp và cách bạn giải quyết nó?" },
+            { type: 'technical', text: "Hãy mô tả một thử thách kỹ thuật (technical challenge) khó khăn nhất mà bạn từng gặp phải trong dự án gần đây và cách bạn vượt qua nó?" },
+            { type: 'growth', text: "Bạn làm thế nào để cập nhật các kiến thức, công nghệ mới trong ngành đang thay đổi rất nhanh này?" },
+            { type: 'closing', text: "Đó là những câu hỏi chính của tôi. Bạn có câu hỏi nào dành cho chúng tôi về công ty hay vị trí này không?" }
+        ];
+
+        // --- Components ---
+
+        const Header = ({ setView }) => (
+            <header className="bg-gray-900/90 backdrop-blur-md border-b border-gray-800 sticky top-0 z-50">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div 
+                    className="flex items-center gap-2 cursor-pointer group" 
+                    onClick={() => setView('home')}
+                >
+                    <div className="bg-gradient-to-br from-cyan-500 to-purple-600 p-2 rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.5)] group-hover:shadow-[0_0_25px_rgba(6,182,212,0.6)] transition-all duration-300">
+                    <Cpu className="w-6 h-6 text-white" />
+                    </div>
+                    <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">
+                    CV Pro Mentor
+                    </span>
+                </div>
+                <nav className="hidden md:flex gap-6 text-sm font-medium text-gray-400">
+                    <button onClick={() => setView('home')} className="hover:text-cyan-400 transition-colors duration-300">Trang chủ</button>
+                    <button className="hover:text-cyan-400 transition-colors duration-300">Tính năng</button>
+                    <button className="hover:text-cyan-400 transition-colors duration-300">Hướng dẫn</button>
+                </nav>
+                </div>
+            </header>
+        );
+
+        const InputSection = ({ cvText, setCvText, jdText, setJdText, onAnalyze, onFillSample }) => {
+            return (
+                <div className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8 relative overflow-hidden">
+                <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div className="text-center mb-12 relative z-10">
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-800/80 border border-gray-700 text-cyan-400 text-sm font-semibold mb-6 shadow-[0_0_10px_rgba(34,211,238,0.2)]">
+                    <Zap className="w-4 h-4" />
+                    <span>Cyber Edition 3.0</span>
+                    </div>
+                    <h1 className="text-4xl font-extrabold text-white sm:text-5xl mb-4 leading-tight tracking-tight">
+                    Nâng tầm CV & <br/> 
+                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
+                        Chinh phục nhà tuyển dụng
+                    </span>
+                    </h1>
+                    <p className="text-xl text-gray-400 max-w-2xl mx-auto mb-8">
+                    Phân tích CV chuyên sâu và Luyện phỏng vấn với AI có khả năng đánh giá câu trả lời thực tế.
+                    </p>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-12">
+                    <div className="bg-gray-800/50 backdrop-blur-sm p-4 rounded-xl border border-gray-700 hover:border-cyan-500/50 transition-colors flex flex-col items-center group">
+                        <div className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center mb-3 group-hover:bg-cyan-900/30 transition-colors">
+                        <CheckCircle className="w-5 h-5 text-cyan-400" />
+                        </div>
+                        <h3 className="font-semibold text-gray-200">Check từ khóa ATS</h3>
+                        <p className="text-sm text-gray-500 mt-1">So khớp từ khóa thông minh</p>
+                    </div>
+                    <div className="bg-gray-800/50 backdrop-blur-sm p-4 rounded-xl border border-gray-700 hover:border-purple-500/50 transition-colors flex flex-col items-center group">
+                        <div className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center mb-3 group-hover:bg-purple-900/30 transition-colors">
+                        <MessageSquare className="w-5 h-5 text-purple-400" />
+                        </div>
+                        <h3 className="font-semibold text-gray-200">AI Mentor Phỏng vấn</h3>
+                        <p className="text-sm text-gray-500 mt-1">Nhận xét câu trả lời trực tiếp</p>
+                    </div>
+                    <div className="bg-gray-800/50 backdrop-blur-sm p-4 rounded-xl border border-gray-700 hover:border-pink-500/50 transition-colors flex flex-col items-center group">
+                        <div className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center mb-3 group-hover:bg-pink-900/30 transition-colors">
+                        <Target className="w-5 h-5 text-pink-400" />
+                        </div>
+                        <h3 className="font-semibold text-gray-200">Gợi ý sửa đổi</h3>
+                        <p className="text-sm text-gray-500 mt-1">Cải thiện nội dung CV</p>
+                    </div>
+                    </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-8 relative z-10">
+                    <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-gray-800 p-2 rounded-full shadow-[0_0_15px_rgba(0,0,0,0.5)] border border-gray-600">
+                    <RefreshCw className="w-6 h-6 text-gray-400" />
+                    </div>
+
+                    <div className="bg-gray-800 p-6 rounded-2xl shadow-xl border border-gray-700 flex flex-col h-full group hover:border-cyan-500/50 hover:shadow-[0_0_20px_rgba(6,182,212,0.1)] transition-all duration-300">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                        <User className="w-5 h-5 text-cyan-400" />
+                        <h2 className="text-lg font-semibold text-gray-200">CV / Hồ sơ của bạn</h2>
+                        </div>
+                        <button 
+                        onClick={onFillSample} 
+                        className="text-xs font-medium text-cyan-400 hover:text-cyan-300 bg-cyan-900/20 border border-cyan-800 hover:border-cyan-500 px-3 py-1 rounded-full transition-all"
+                        >
+                        Dùng mẫu thử
+                        </button>
+                    </div>
+                    <textarea
+                        className="flex-1 w-full p-4 bg-gray-900 border border-gray-700 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-transparent resize-none text-sm text-gray-300 placeholder-gray-600 transition outline-none"
+                        placeholder="Dán nội dung CV của bạn vào đây..."
+                        rows={12}
+                        value={cvText}
+                        onChange={(e) => setCvText(e.target.value)}
+                    ></textarea>
+                    </div>
+
+                    <div className="bg-gray-800 p-6 rounded-2xl shadow-xl border border-gray-700 flex flex-col h-full group hover:border-purple-500/50 hover:shadow-[0_0_20px_rgba(168,85,247,0.1)] transition-all duration-300">
+                    <div className="flex items-center gap-2 mb-4">
+                        <Briefcase className="w-5 h-5 text-purple-400" />
+                        <h2 className="text-lg font-semibold text-gray-200">Mô tả công việc (JD)</h2>
+                    </div>
+                    <textarea
+                        className="flex-1 w-full p-4 bg-gray-900 border border-gray-700 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none text-sm text-gray-300 placeholder-gray-600 transition outline-none"
+                        placeholder="Dán nội dung tuyển dụng vào đây..."
+                        rows={12}
+                        value={jdText}
+                        onChange={(e) => setJdText(e.target.value)}
+                    ></textarea>
+                    </div>
+                </div>
+
+                <div className="mt-12 flex justify-center pb-12">
+                    <button
+                    onClick={onAnalyze}
+                    disabled={!cvText.trim() || !jdText.trim()}
+                    className={`
+                        group relative flex items-center gap-3 px-10 py-4 rounded-full text-lg font-bold text-white shadow-xl transition-all transform hover:-translate-y-1 overflow-hidden
+                        ${(!cvText.trim() || !jdText.trim()) 
+                        ? 'bg-gray-700 cursor-not-allowed text-gray-500' 
+                        : 'bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 hover:shadow-[0_0_30px_rgba(6,182,212,0.4)] border border-cyan-400/20'
+                        }
+                    `}
+                    >
+                    <BarChart className="w-6 h-6 relative z-10" />
+                    <span className="relative z-10">Phân tích & So sánh ngay</span>
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition relative z-10" />
+                    </button>
+                </div>
+                </div>
+            );
+        };
+
+        const AnalysisDashboard = ({ analysis, onBack, onStartInterview }) => {
+            if (!analysis) return null;
+
+            return (
+                <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+                <button 
+                    onClick={onBack}
+                    className="flex items-center text-gray-400 hover:text-white mb-6 transition-colors"
+                >
+                    <ArrowLeft className="w-4 h-4 mr-1" /> Quay lại nhập liệu
+                </button>
+
+                <div className="grid lg:grid-cols-3 gap-8">
+                    
+                    <div className="lg:col-span-1 space-y-6">
+                    <div className="bg-gray-800 p-6 rounded-2xl shadow-xl border border-gray-700 text-center relative overflow-hidden group">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 to-purple-600"></div>
+                        <h3 className="text-gray-400 font-medium uppercase tracking-wide text-sm mb-2 mt-2">Độ phù hợp</h3>
+                        <div className="relative inline-flex items-center justify-center my-4">
+                        <svg className="w-40 h-40 filter drop-shadow-[0_0_10px_rgba(6,182,212,0.3)]">
+                            <circle cx="80" cy="80" r="70" stroke="#374151" strokeWidth="10" fill="transparent" />
+                            <circle 
+                            cx="80" cy="80" r="70" stroke="url(#gradient)" strokeWidth="10" fill="transparent" 
+                            strokeDasharray={440}
+                            strokeDashoffset={440 - (440 * analysis.score) / 100}
+                            className={`transition-all duration-1000 ease-out`}
+                            strokeLinecap="round"
+                            style={{ transform: 'rotate(-90deg)', transformOrigin: '50% 50%' }}
+                            />
+                            <defs>
+                            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stopColor="#22d3ee" />
+                                <stop offset="100%" stopColor="#a855f7" />
+                            </linearGradient>
+                            </defs>
+                        </svg>
+                        <div className="absolute flex flex-col items-center">
+                            <span className="text-4xl font-bold text-white">{analysis.score}%</span>
+                            <span className="text-xs text-cyan-400 font-medium tracking-wider">MATCH</span>
+                        </div>
+                        </div>
+                        <div className={`p-3 rounded-lg text-sm font-medium border ${
+                        analysis.score >= 80 ? 'bg-green-900/20 text-green-400 border-green-800' :
+                        analysis.score >= 50 ? 'bg-yellow-900/20 text-yellow-400 border-yellow-800' :
+                        'bg-red-900/20 text-red-400 border-red-800'
+                        }`}>
+                        {analysis.score >= 80 ? "Rất ấn tượng! 🎉" : analysis.score >= 50 ? "Khá ổn, cần cải thiện thêm." : "Cần bổ sung nhiều kỹ năng."}
+                        </div>
+                    </div>
+
+                    <div className="bg-gradient-to-br from-gray-800 to-gray-900 border border-gray-700 p-6 rounded-2xl shadow-xl relative overflow-hidden group">
+                        <div className="absolute -right-10 -top-10 w-32 h-32 bg-purple-600/20 rounded-full blur-2xl group-hover:bg-purple-600/30 transition-colors"></div>
+                        
+                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2 text-white relative z-10">
+                        <MessageSquare className="w-5 h-5 text-purple-400" />
+                        Luyện phỏng vấn
+                        </h3>
+                        <p className="text-gray-400 text-sm mb-6 relative z-10">
+                        Hệ thống đã chuẩn bị bộ câu hỏi theo lộ trình: 
+                        <span className="block mt-1 text-cyan-400 text-xs">Giới thiệu • Hành vi • Kỹ thuật • Văn hóa</span>
+                        </p>
+                        <button 
+                        onClick={onStartInterview}
+                        className="w-full relative z-10 bg-white text-gray-900 font-bold py-3 px-4 rounded-xl hover:bg-cyan-50 transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(255,255,255,0.2)]"
+                        >
+                        Bắt đầu phỏng vấn ảo
+                        <ArrowRight className="w-4 h-4 text-purple-600" />
+                        </button>
+                    </div>
+                    </div>
+
+                    <div className="lg:col-span-2 space-y-6">
+                    
+                    <div className="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700">
+                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                        <AlertTriangle className="w-5 h-5 text-amber-500" />
+                        Từ khóa quan trọng còn thiếu
+                        </h3>
+                        {analysis.missingKeywords.length > 0 ? (
+                        <div className="space-y-4">
+                            <div className="flex flex-wrap gap-2">
+                            {analysis.missingKeywords.map((kw, idx) => (
+                                <span key={idx} className="bg-amber-900/20 text-amber-400 border border-amber-800/50 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1 shadow-sm">
+                                {kw}
+                                </span>
+                            ))}
+                            </div>
+                            <div className="bg-blue-900/20 p-4 rounded-xl text-sm text-blue-300 border border-blue-800/50 flex gap-2 items-start">
+                            <BookOpen className="w-4 h-4 mt-0.5 shrink-0" />
+                            <p>Mẹo ATS: Hãy chắc chắn rằng bạn sử dụng chính xác các thuật ngữ này trong phần "Kỹ năng" hoặc mô tả dự án của bạn.</p>
+                            </div>
+                        </div>
+                        ) : (
+                        <div className="p-4 bg-green-900/20 rounded-xl border border-green-800/50 text-green-400 flex items-center gap-3">
+                            <CheckCircle className="w-6 h-6" /> 
+                            <div>
+                            <p className="font-bold">Tuyệt vời!</p>
+                            <p className="text-sm">Bạn đã có đủ các từ khóa quan trọng trong JD.</p>
+                            </div>
+                        </div>
+                        )}
+                    </div>
+
+                    <div className="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700">
+                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                        <Star className="w-5 h-5 text-yellow-500" />
+                        Lời khuyên chi tiết
+                        </h3>
+                        <ul className="space-y-4">
+                        {analysis.advice.map((item, idx) => (
+                            <li key={idx} className="flex gap-3 text-gray-300 text-sm bg-gray-900/50 p-3 rounded-lg border border-gray-700/50 hover:border-gray-600 transition-colors">
+                            <div className="mt-0.5 min-w-[20px]">
+                                {item.type === 'warning' ? <AlertTriangle className="w-5 h-5 text-amber-500" /> : <CheckCircle className="w-5 h-5 text-green-500" />}
+                            </div>
+                            <span>{item.text}</span>
+                            </li>
+                        ))}
+                        </ul>
+                    </div>
+
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const InterviewSimulator = ({ analysis, onFinish }) => {
+            const [messages, setMessages] = useState([]);
+            const [inputText, setInputText] = useState('');
+            const [isTyping, setIsTyping] = useState(false);
+            const [questionIndex, setQuestionIndex] = useState(0);
+            const messagesEndRef = useRef(null);
+
+            // Initialize interview
+            useEffect(() => {
+                setMessages([
+                    { 
+                        id: 0, 
+                        sender: 'ai', 
+                        text: INTERVIEW_FLOW[0].text
+                    }
+                ]);
+            }, []);
+
+            const scrollToBottom = () => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            };
+
+            useEffect(() => {
+                scrollToBottom();
+            }, [messages, isTyping]);
+
+            const evaluateAnswer = (answer, questionType) => {
+                let feedback = "";
+                const len = answer.trim().length;
+                
+                // Length check
+                if (len < 50) {
+                    feedback = "Câu trả lời của bạn hơi ngắn. Hãy cố gắng triển khai ý chi tiết hơn (ví dụ: nêu rõ bối cảnh, hành động cụ thể). ";
+                } else if (len > 800) {
+                    feedback = "Thông tin rất chi tiết, tuy nhiên hãy chú ý tóm tắt lại các ý chính để người nghe dễ theo dõi hơn. ";
+                } else {
+                    feedback = "Độ dài câu trả lời khá tốt. ";
+                }
+
+                // Keyword/Context check (Simple Mock)
+                if (questionType === 'behavioral' && !answer.toLowerCase().includes("tôi đã") && !answer.toLowerCase().includes("kết quả")) {
+                    feedback += "Với câu hỏi hành vi, bạn nên áp dụng mô hình STAR (Situation - Task - Action - Result) để làm nổi bật đóng góp của cá nhân.";
+                } else if (questionType === 'intro' && len > 50) {
+                    feedback += "Phần giới thiệu mạch lạc sẽ tạo ấn tượng ban đầu rất tốt.";
+                } else {
+                    feedback += "Cách diễn đạt của bạn khá ổn.";
+                }
+
+                return feedback;
+            };
+
+            const handleSend = async () => {
+                if (!inputText.trim()) return;
+
+                const currentQuestion = INTERVIEW_FLOW[questionIndex];
+                
+                // 1. User Message
+                const newMessages = [...messages, { id: Date.now(), sender: 'user', text: inputText }];
+                setMessages(newMessages);
+                const userInput = inputText; // Save for evaluation
+                setInputText('');
+                setIsTyping(true);
+
+                // 2. AI Processing
+                setTimeout(() => {
+                    const evaluation = evaluateAnswer(userInput, currentQuestion.type);
+                    let nextAiResponse = "";
+                    let nextIndex = questionIndex + 1;
+
+                    if (nextIndex < INTERVIEW_FLOW.length) {
+                        nextAiResponse = `💬 *Nhận xét nhanh:* ${evaluation}\n\n👉 *Câu hỏi tiếp theo:* ${INTERVIEW_FLOW[nextIndex].text}`;
+                        setQuestionIndex(nextIndex);
+                    } else {
+                        nextAiResponse = `💬 *Nhận xét nhanh:* ${evaluation}\n\n🎉 Buổi phỏng vấn giả lập đã kết thúc. Bạn đã hoàn thành rất tốt! Hãy xem lại các câu trả lời của mình hoặc nhấn 'Kết thúc phiên' để quay lại.`;
+                    }
+
+                    setMessages(prev => [...prev, { id: Date.now() + 1, sender: 'ai', text: nextAiResponse }]);
+                    setIsTyping(false);
+                }, 2000); 
+            };
+
+            const handleKeyDown = (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+                }
+            }
+
+            return (
+                <div className="max-w-4xl mx-auto px-4 py-8 h-[calc(100vh-64px)] flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                    <span className="relative flex h-3 w-3">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500 box-shadow-[0_0_10px_rgba(34,197,94,0.6)]"></span>
+                    </span>
+                    Phỏng vấn giả lập (AI Mentor)
+                    </h2>
+                    <button onClick={onFinish} className="text-sm bg-gray-800 border border-gray-700 px-3 py-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:border-red-900 font-medium transition shadow-sm">
+                    Kết thúc phiên
+                    </button>
+                </div>
+
+                <div className="flex-1 bg-gray-800 rounded-2xl shadow-2xl border border-gray-700 overflow-hidden flex flex-col">
+                    <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-gray-900 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-gray-900">
+                    {messages.map((msg) => (
+                        <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'} message-anim`}>
+                        <div className={`flex max-w-[85%] md:max-w-[75%] ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'} items-start gap-3`}>
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(0,0,0,0.5)] border border-white/10 ${msg.sender === 'user' ? 'bg-gradient-to-br from-cyan-500 to-blue-600' : 'bg-gradient-to-br from-gray-700 to-gray-600'}`}>
+                            {msg.sender === 'user' ? <User className="w-4 h-4 text-white" /> : <Cpu className="w-4 h-4 text-cyan-400" />}
+                            </div>
+                            <div className={`p-4 rounded-2xl text-sm leading-relaxed shadow-lg whitespace-pre-wrap ${
+                            msg.sender === 'user' 
+                                ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-tr-none shadow-blue-900/20' 
+                                : 'bg-gray-800 text-gray-200 border border-gray-700 rounded-tl-none border-l-4 border-l-purple-500'
+                            }`}>
+                            {msg.text}
+                            </div>
+                        </div>
+                        </div>
+                    ))}
+                    {isTyping && (
+                        <div className="flex justify-start">
+                        <div className="flex items-center gap-2 bg-gray-800 px-4 py-3 rounded-2xl rounded-tl-none border border-gray-700 shadow-sm ml-11">
+                            <div className="w-2 h-2 bg-cyan-500 rounded-full animate-bounce"></div>
+                            <div className="w-2 h-2 bg-cyan-500 rounded-full animate-bounce delay-75"></div>
+                            <div className="w-2 h-2 bg-cyan-500 rounded-full animate-bounce delay-150"></div>
+                        </div>
+                        </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                    </div>
+
+                    <div className="p-4 bg-gray-800 border-t border-gray-700">
+                    <div className="relative flex items-center gap-2">
+                        <textarea
+                        value={inputText}
+                        onChange={(e) => setInputText(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        placeholder="Nhập câu trả lời của bạn..."
+                        className="w-full bg-gray-900 border border-gray-700 text-gray-200 text-sm rounded-xl focus:ring-cyan-500 focus:border-cyan-500 block p-3 pr-12 resize-none shadow-inner transition-colors"
+                        rows={2}
+                        />
+                        <button 
+                        onClick={handleSend}
+                        disabled={!inputText.trim() || isTyping}
+                        className="absolute right-2 bottom-2 p-2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-lg hover:shadow-[0_0_15px_rgba(6,182,212,0.4)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                        >
+                        <Send className="w-4 h-4" />
+                        </button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2 text-center flex items-center justify-center gap-1">
+                        <Lightbulb className="w-3 h-3 text-yellow-500"/>
+                        Mẹo: Hãy trả lời đầy đủ ý, AI sẽ nhận xét độ dài và nội dung của bạn.
+                    </p>
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [view, setView] = useState('home'); 
+            const [cvText, setCvText] = useState('');
+            const [jdText, setJdText] = useState('');
+            const [analysisResult, setAnalysisResult] = useState(null);
+
+            const fillSampleData = () => {
+                setCvText(SAMPLE_CV);
+                setJdText(SAMPLE_JD);
+            };
+
+            const analyzeData = () => {
+                setView('loading');
+                
+                setTimeout(() => {
+                const commonKeywords = [
+                    "javascript", "react", "reactjs", "python", "java", "sql", "html", "css", "node", "nodejs", "git", 
+                    "aws", "docker", "linux", "excel", "word", "powerpoint", "figma", "photoshop",
+                    "communication", "giao tiếp", "teamwork", "làm việc nhóm", "leadership", "lãnh đạo", 
+                    "english", "tiếng anh", "problem solving", "giải quyết vấn đề", "time management", "quản lý thời gian",
+                    "agile", "scrum", "project management", "quản lý dự án", "critical thinking", "tư duy phản biện"
+                ];
+                
+                const cvLower = cvText.toLowerCase();
+                const jdLower = jdText.toLowerCase();
+
+                const jdKeywords = commonKeywords.filter(k => jdLower.includes(k));
+                
+                const missingKeywords = jdKeywords.filter(k => !cvLower.includes(k));
+                const presentKeywords = jdKeywords.filter(k => cvLower.includes(k));
+
+                let matchRatio = jdKeywords.length > 0 ? presentKeywords.length / jdKeywords.length : 0.5;
+                let score = Math.round(40 + (matchRatio * 60));
+                
+                if (cvText.length < 100) score = 20;
+                if (score > 98) score = 98; 
+
+                const advice = [];
+                // 1. Keyword check
+                if (missingKeywords.length > 0) {
+                    advice.push({type: 'warning', text: `Bạn đang thiếu các từ khóa quan trọng sau: ${missingKeywords.slice(0, 4).join(", ")}. Hãy tìm cách chèn chúng vào CV hợp lý.`});
+                } else {
+                    advice.push({type: 'success', text: "Tuyệt vời! Bạn đã bao phủ hầu hết các từ khóa kỹ năng quan trọng."});
+                }
+                
+                // 2. Length check
+                if (cvText.length < 500) {
+                    advice.push({type: 'warning', text: "Độ dài CV hơi ngắn. Hãy mô tả chi tiết hơn về các dự án đã làm, tập trung vào vai trò và kết quả đạt được."});
+                }
+                
+                // 3. Metrics check
+                if (!cvLower.includes("số") && !cvLower.includes("%") && !cvLower.match(/\d+/)) {
+                    advice.push({type: 'warning', text: "CV thiếu các con số định lượng (Metrics). Nhà tuyển dụng thích nhìn thấy kết quả cụ thể (Ví dụ: Tăng doanh thu 20%, Giảm thời gian load 30%)."});
+                }
+                
+                // 4. Git check
+                if ((jdLower.includes("git") || jdLower.includes("version control")) && !cvLower.includes("git")) {
+                    advice.push({type: 'warning', text: "Kỹ năng Git/Version Control rất quan trọng trong IT nhưng chưa thấy trong CV của bạn."});
+                }
+
+                // 5. English check
+                if ((jdLower.includes("tiếng anh") || jdLower.includes("english")) && (!cvLower.includes("tiếng anh") && !cvLower.includes("english"))) {
+                    advice.push({type: 'warning', text: "Vị trí này yêu cầu Tiếng Anh. Hãy làm nổi bật trình độ ngoại ngữ của bạn (IELTS, TOEIC hoặc khả năng đọc hiểu)."});
+                }
+
+                setAnalysisResult({
+                    score,
+                    missingKeywords,
+                    presentKeywords,
+                    keywords: jdKeywords,
+                    advice
+                });
+                setView('analysis');
+                }, 2000);
+            };
+
+            return (
+                <div className="min-h-screen font-sans text-gray-100 flex flex-col">
+                <Header setView={setView} />
+
+                {view === 'home' && (
+                    <InputSection 
+                    cvText={cvText} 
+                    setCvText={setCvText} 
+                    jdText={jdText} 
+                    setJdText={setJdText} 
+                    onAnalyze={analyzeData} 
+                    onFillSample={fillSampleData}
+                    />
+                )}
+
+                {view === 'loading' && (
+                    <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)]">
+                    <div className="relative">
+                        <RefreshCw className="w-16 h-16 text-cyan-500 animate-spin mb-4" />
+                        <div className="absolute inset-0 bg-cyan-500 blur-xl opacity-20 animate-pulse"></div>
+                    </div>
+                    <h2 className="text-xl font-semibold text-white mt-4">Đang phân tích dữ liệu...</h2>
+                    <p className="text-gray-400">Hệ thống AI đang so sánh kỹ năng và yêu cầu công việc</p>
+                    </div>
+                )}
+
+                {view === 'analysis' && (
+                    <AnalysisDashboard 
+                    analysis={analysisResult} 
+                    onBack={() => setView('home')} 
+                    onStartInterview={() => setView('interview')} 
+                    />
+                )}
+
+                {view === 'interview' && (
+                    <InterviewSimulator 
+                    analysis={analysisResult} 
+                    onFinish={() => setView('analysis')} 
+                    />
+                )}
+
+                <footer className="bg-gray-900 border-t border-gray-800 mt-auto py-8 text-center text-sm text-gray-500">
+                    <p>&copy; 2025 CV Pro Mentor. <span className="text-cyan-600">Cyberpunk Edition</span>.</p>
+                </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
